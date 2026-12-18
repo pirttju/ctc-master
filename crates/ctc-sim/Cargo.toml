@@ -1,0 +1,10 @@
+[package]
+name = "ctc-sim"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+ctc-model = { path = "../ctc-model" }
+serde.workspace = true
+thiserror.workspace = true
