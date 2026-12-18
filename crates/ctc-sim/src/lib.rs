@@ -258,3 +258,42 @@ impl Simulation {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn switch_cannot_move_while_protecting_signal_is_clear() {
+        let mut sim = Simulation::demo();
+
+        // Clear signal S101
+        sim.apply_command(SimCommand::SetSignalAspect {
+            signal_id: SignalId(1),
+            aspect: SignalAspect::Proceed,
+        });
+
+        // Attempt to throw W101 while S101 is Proceed -> must be rejected
+        let events = sim.apply_command(SimCommand::ThrowSwitch {
+            node_id: NodeId(2),
+            target: SwitchPosition::Reverse,
+        });
+
+        assert!(matches!(events.as_slice(), [SimEvent::CommandRejected { .. }]));
+        assert_eq!(sim.switch_states[&NodeId(2)], SwitchPosition::Normal);
+    }
+
+    #[test]
+    fn train_stops_before_red_signal() {
+        let mut sim = Simulation::demo();
+
+        // Simulate 120 seconds with S101 kept at Stop
+        for _ in 0..1200 {
+            sim.step(0.1);
+        }
+
+        let train = &sim.trains[&TrainId(1)];
+        assert_eq!(train.current_track, TrackId(1));
+        assert!(train.speed_mps < 0.01, "Train should have stopped at red signal");
+    }
+}
